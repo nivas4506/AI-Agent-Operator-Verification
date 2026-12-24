@@ -1,10 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
-    "demo-agent": {
-      "root": "apps/demo-agent",
-      "runtime": "python"
-    },
     "demo-catalogue": {
       "root": "apps/demo-catalogue",
       "framework": "fastify",
@@ -20,10 +16,15 @@
     "verifier-api": {
       "root": "apps/verifier-api",
       "framework": "fastify"
-    },
+    }
+  },
+  "daemons": {
     "worker": {
-      "root": "apps/worker",
-      "runtime": "container"
+      "root": ".",
+      "entrypoint": "apps/worker/Dockerfile",
+      "instances": {
+        "iad1": 1
+      }
     }
   },
   "rewrites": [
