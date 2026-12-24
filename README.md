@@ -24,6 +24,26 @@ Services:
 - Demo Laptop Catalogue: `http://localhost:4100`
 - Private Investigation Console: `http://localhost:4200`
 
+## Live Demo: Vercel Console + VPS Backend
+
+The console is a static HTML app and can be deployed separately from the API:
+
+1. Deploy the repository to Vercel with the project root set to `apps/console`. Select the `Other` framework preset and leave the build command empty; Vercel can serve the static `index.html` directly.
+2. Point an API DNS name (for example, `api.example.com`) at the VPS. Configure a TLS reverse proxy to forward that hostname to `http://127.0.0.1:4000`; for host-installed Caddy, the site block can be:
+
+   ```caddy
+   api.example.com {
+       reverse_proxy 127.0.0.1:4000
+   }
+   ```
+
+3. On the VPS, copy `.env.example` to `.env`. Before starting the backend, set strong, unique values for `POSTGRES_PASSWORD`, `INGRESS_HMAC_SECRET`, `CATALOGUE_APP_KEY`, and `CONSOLE_APP_KEY`. Use a URL-safe password for `POSTGRES_PASSWORD`, since Compose uses it in `DATABASE_URL`.
+4. Set `CONSOLE_ORIGINS` to the exact Vercel production origin, without a trailing slash (for example, `https://your-project.vercel.app`). Add any custom domain as another comma-separated exact origin if needed, then start the services with `docker compose up --build -d`.
+5. Open the Vercel URL, enter the HTTPS API URL and the `CONSOLE_APP_KEY` value, then select **Refresh**. The console token is seeded as a separate read/investigate credential; it does not have assessment submission or admin scopes.
+6. To populate the live dashboard, create a demo run with `curl -X POST http://<VPS-IP>:4100/runs -H 'Content-Type: application/json' -d '{"mode":"demo"}'`, then open the returned `/r/<run_id>` URL and browse the catalogue. Those requests create assessments visible after refreshing the console.
+
+PostgreSQL and Redis are bound to localhost on the VPS, as are the Compose API and console ports. Keep them that way; expose the API only through the HTTPS reverse proxy. The `.env.example` values are for development—replace them before deploying, and do not share the investigator token publicly.
+
 ## Run Tests & Typecheck
 
 ```bash

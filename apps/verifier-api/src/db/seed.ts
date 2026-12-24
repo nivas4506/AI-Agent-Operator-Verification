@@ -55,6 +55,22 @@ export async function seedDatabase(pool: Pool): Promise<void> {
     [hashSecret(devKey)]
   );
 
+  const consoleKey = process.env.CONSOLE_APP_KEY || 'demo-console-investigator-key-dev';
+  await pool.query(
+    `INSERT INTO app_credentials (id, org_id, app_id, key_hash, key_prefix, scopes, status)
+     VALUES (
+       'cred_console_investigator',
+       'org_demo',
+       'app_catalogue',
+       $1,
+       'console-demo',
+       '["read","investigate"]',
+       'active'
+     )
+     ON CONFLICT (id) DO NOTHING`,
+    [hashSecret(consoleKey)]
+  );
+
   // 2. Public Operators & Products (OpenAI, Google)
   await pool.query(
     `INSERT INTO operators (id, org_id, slug, display_name, is_public) VALUES

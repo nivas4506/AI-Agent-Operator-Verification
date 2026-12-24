@@ -26,7 +26,7 @@
 <body>
   <h1>AI Agent Operator Verification — Private Console</h1>
   <div class="bar">
-    <input id="apiUrl" aria-label="Verifier API URL" value="http://localhost:4000" placeholder="Verifier API URL" />
+    <input id="apiUrl" aria-label="Verifier API URL" placeholder="Verifier API URL (e.g. https://api.example.com)" />
     <input id="apiKey" aria-label="Investigator Bearer Token" type="password" placeholder="Investigator Bearer Token" />
     <input id="reqFilter" aria-label="Filter by request_id" placeholder="Filter by request_id" />
     <select id="stateFilter" aria-label="Filter by identity state">
@@ -74,7 +74,9 @@
       while (base.endsWith('/')) {
         base = base.slice(0, -1);
       }
+      if (!base) throw new Error('Enter the Verifier API URL.');
       const key = document.getElementById('apiKey').value;
+      if (!key) throw new Error('Enter the investigator token.');
       const res = await fetch(base + path, { headers: { Authorization: 'Bearer ' + key } });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
