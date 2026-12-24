@@ -2,10 +2,9 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
     "demo-catalogue": {
-      "root": "apps/demo-catalogue",
-      "framework": "fastify",
-      "installCommand": "cd ../.. && npm ci --include=dev",
-      "buildCommand": "cd ../.. && npm run build --workspace=@aav/shared && npm run build --workspace=@aav/sdk && npm run build --workspace=@aav/demo-catalogue",
+      "root": ".",
+      "runtime": "container",
+      "entrypoint": "apps/demo-catalogue/Dockerfile",
       "bindings": [
         {
           "type": "service",
@@ -16,10 +15,9 @@
       ]
     },
     "verifier-api": {
-      "root": "apps/verifier-api",
-      "framework": "fastify",
-      "installCommand": "cd ../.. && npm ci --include=dev",
-      "buildCommand": "cd ../.. && npm run build --workspace=@aav/shared && npm run build --workspace=@aav/verifier-api"
+      "root": ".",
+      "runtime": "container",
+      "entrypoint": "apps/verifier-api/Dockerfile"
     }
   },
   "daemons": {

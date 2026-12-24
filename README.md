@@ -24,6 +24,10 @@ Services:
 - Demo Laptop Catalogue: `http://localhost:4100`
 - Private Investigation Console: `http://localhost:4200`
 
+## Vercel Deployment
+
+The root `vercel.json` configures the catalogue and verifier API as container services and the worker as a daemon. Configure external PostgreSQL and Redis instances in Vercel and set `DATABASE_URL` and `REDIS_URL` for the services and daemon. Localhost database defaults only work with Docker Compose; they are not available in Vercel.
+
 ## Run Tests & Typecheck
 
 ```bash
