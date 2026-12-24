@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AAV Private Investigation Console</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; background: #0f172a; color: #e2e8f0; }
+    h1, h2 { color: #f8fafc; }
+    .bar { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+    input, select, button { padding: 8px 12px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; }
+    button { cursor: pointer; background: #2563eb; border-color: #2563eb; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; background: #1e293b; }
+    th, td { padding: 10px; border-bottom: 1px solid #334155; text-align: left; font-size: 14px; }
+    .badge { padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 12px; }
+    .verified { background: #065f46; color: #a7f3d0; }
+    .corroborated { background: #1e40af; color: #bfdbfe; }
+    .claimed { background: #92400e; color: #fde68a; }
+    .failed { background: #991b1b; color: #fecaca; }
+    .unavailable { background: #475569; color: #e2e8f0; }
+    .unknown { background: #334155; color: #cbd5e1; }
+    pre { background: #020617; padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 12px; }
+    .status { font-size: 13px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <h1>AI Agent Operator Verification — Private Console</h1>
+  <div class="bar">
+    <input id="apiUrl" aria-label="Verifier API URL" value="http://localhost:4000" placeholder="Verifier API URL" />
+    <input id="apiKey" aria-label="Investigator Bearer Token" type="password" placeholder="Investigator Bearer Token" />
+    <input id="reqFilter" aria-label="Filter by request_id" placeholder="Filter by request_id" />
+    <select id="stateFilter" aria-label="Filter by identity state">
+      <option value="">All states</option>
+      <option value="verified">verified</option>
+      <option value="corroborated">corroborated</option>
+      <option value="claimed">claimed</option>
+      <option value="failed">failed</option>
+      <option value="unavailable">unavailable</option>
+      <option value="unknown">unknown</option>
+    </select>
+    <button onclick="loadAll()">Refresh</button>
+    <button onclick="exportJson()">Export Redacted JSON</button>
+    <span id="connStatus" class="status">Status: waiting</span>
+  </div>
+
+  <h2>Live Assessments</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Assessed At (UTC)</th>
+        <th>Request ID</th>
+        <th>Action</th>
+        <th>Claim</th>
+        <th>Operator</th>
+        <th>State</th>
+        <th>Binding / Replay</th>
+        <th>Reason</th>
+        <th>Latency</th>
+      </tr>
+    </thead>
+    <tbody id="rows"><tr><td colspan="9">Enter credential and click Refresh.</td></tr></tbody>
+  </table>
+
+  <h2>Assessment Detail</h2>
+  <pre id="detail">Select a row to inspect checks, coverage, limitations, and versions.</pre>
+
+  <h2>Findings &amp; Profile Health</h2>
+  <pre id="findings">No findings loaded.</pre>
+
+  <script>
+    let lastItems = [];
+    async function apiFetch(path) {
+      let base = document.getElementById('apiUrl').value;
+      while (base.endsWith('/')) {
+        base = base.slice(0, -1);
+      }
+      const key = document.getElementById('apiKey').value;
+      const res = await fetch(base + path, { headers: { Authorization: 'Bearer ' + key } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }
+
+    async function loadAll() {
+      const statusEl = document.getElementById('connStatus');
+      try {
+        const reqId = document.getElementById('reqFilter').value.trim();
+        const st = document.getElementById('stateFilter').value;
+        const qs = new URLSearchParams();
+        if (reqId) qs.set('request_id', reqId);
+        if (st) qs.set('state', st);
+
+        const data = await apiFetch('/v1/assessments?' + qs.toString());
+        lastItems = data.items || [];
+        const tbody = document.getElementById('rows');
+        tbody.textContent = '';
+        if (lastItems.length === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 9;
+          td.textContent = 'Empty: no matching assessments.';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+        } else {
+          lastItems.forEach((it, idx) => {
+            const tr = document.createElement('tr');
+            tr.style.cursor = 'pointer';
+            tr.addEventListener('click', () => showDetail(idx));
+
+            const state = it.identity?.state || 'unknown';
+            const cells = [
+              it.assessed_at,
+              it.request_id,
+              it.action,
+              it.identity?.claim ?? '—',
+              it.identity?.operator ?? '—',
+              null,
+              `${it.binding?.state ?? '—'} / ${it.binding?.replay ?? '—'}`,
+              it.reason,
+              `${it.latency_ms} ms`,
+            ];
+
+            cells.forEach((val, cIdx) => {
+              const td = document.createElement('td');
+              if (cIdx === 5) {
+                const span = document.createElement('span');
+                span.className = 'badge ' + state.replace(/[^a-z_]/g, '');
+                span.textContent = state;
+                td.appendChild(span);
+              } else {
+                td.textContent = String(val ?? '');
+              }
+              tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+          });
+        }
+
+        const fData = await apiFetch('/v1/findings');
+        document.getElementById('findings').textContent = JSON.stringify(fData.findings, null, 2);
+        statusEl.textContent = 'Status: recovered (synced ' + new Date().toISOString() + ')';
+      } catch (e) {
+        statusEl.textContent = 'Status: failed (' + e.message + ')';
+      }
+    }
+
+    function showDetail(idx) {
+      document.getElementById('detail').textContent = JSON.stringify(lastItems[idx], null, 2);
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(lastItems, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'assessments-redacted.json';
+      a.click();
+    }
+
+    setInterval(() => {
+      if (document.getElementById('apiKey').value) loadAll();
+    }, 4000);
+  </script>
+</body>
+</html>

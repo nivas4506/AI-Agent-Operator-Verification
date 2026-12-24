@@ -1,0 +1,25 @@
+{
+  "name": "@aav/verifier-api",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aav/shared": "*",
+    "fastify": "^5.2.1",
+    "ioredis": "^5.5.0",
+    "ipaddr.js": "^2.2.0",
+    "pg": "^8.14.1",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@types/pg": "^8.11.11",
+    "tsx": "^4.19.3"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "ai-agent-operator-verification",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=@aav/shared && npm run build --workspace=@aav/sdk && npm run build --workspace=@aav/verifier-api --workspace=@aav/worker --workspace=@aav/demo-catalogue",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "npm run typecheck --workspace=@aav/shared && npm run typecheck --workspace=@aav/sdk && npm run typecheck --workspace=@aav/verifier-api --workspace=@aav/worker --workspace=@aav/demo-catalogue"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1"
+  }
+}
