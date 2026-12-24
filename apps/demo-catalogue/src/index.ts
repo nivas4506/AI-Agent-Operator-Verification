@@ -171,8 +171,13 @@ if (process.env.NODE_ENV !== 'test') {
   const pool = new Pool({
     connectionString: process.env.DATABASE_URL || 'postgres://aav:aav_dev_password@localhost:5432/aav',
   });
+  const verifierApiUrl =
+    process.env.VERIFIER_API_URL || (process.env.VERCEL ? undefined : 'http://localhost:4000');
+  if (!verifierApiUrl) {
+    throw new Error('VERIFIER_API_URL must be provided by the verifier-api service binding.');
+  }
   const sdk = new AavClient({
-    baseUrl: process.env.VERIFIER_API_URL || 'http://localhost:4000',
+    baseUrl: verifierApiUrl,
     apiKey: process.env.CATALOGUE_APP_KEY || 'demo-catalogue-submit-key-dev',
   });
   const app = buildCatalogueApp({ pool, sdk });

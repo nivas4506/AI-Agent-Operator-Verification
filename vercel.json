@@ -1,0 +1,55 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "demo-agent": {
+      "root": "apps/demo-agent",
+      "runtime": "python"
+    },
+    "demo-catalogue": {
+      "root": "apps/demo-catalogue",
+      "framework": "fastify",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "verifier-api",
+          "format": "url",
+          "env": "VERIFIER_API_URL"
+        }
+      ]
+    },
+    "verifier-api": {
+      "root": "apps/verifier-api",
+      "framework": "fastify"
+    },
+    "worker": {
+      "root": "apps/worker",
+      "runtime": "container"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/v1/(.*)",
+      "destination": {
+        "service": "verifier-api"
+      }
+    },
+    {
+      "source": "/healthz",
+      "destination": {
+        "service": "verifier-api"
+      }
+    },
+    {
+      "source": "/readyz",
+      "destination": {
+        "service": "verifier-api"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "demo-catalogue"
+      }
+    }
+  ]
+}
