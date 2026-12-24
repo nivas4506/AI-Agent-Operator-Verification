@@ -10,7 +10,7 @@ async function main() {
   await seedDatabase(pool);
 
   const app = buildApp(pool, redis);
-  const port = Number(process.env.PORT || 4000);
+  const port = Number(process.env.PORT || (process.env.VERCEL ? 3000 : 4000));
   await app.listen({ port, host: '0.0.0.0' });
   console.log(`AAV Verifier API listening on port ${port}`);
 }

@@ -173,15 +173,17 @@ if (process.env.NODE_ENV !== 'test') {
   });
   const verifierApiUrl =
     process.env.VERIFIER_API_URL || (process.env.VERCEL ? undefined : 'http://localhost:4000');
-  if (!verifierApiUrl) {
-    throw new Error('VERIFIER_API_URL must be provided by the verifier-api service binding.');
+  const sdk = verifierApiUrl
+    ? new AavClient({
+        baseUrl: verifierApiUrl,
+        apiKey: process.env.CATALOGUE_APP_KEY || 'demo-catalogue-submit-key-dev',
+      })
+    : undefined;
+  if (!sdk) {
+    console.error('VERIFIER_API_URL is unavailable; catalogue assessments will be skipped.');
   }
-  const sdk = new AavClient({
-    baseUrl: verifierApiUrl,
-    apiKey: process.env.CATALOGUE_APP_KEY || 'demo-catalogue-submit-key-dev',
-  });
   const app = buildCatalogueApp({ pool, sdk });
-  const port = Number(process.env.PORT || 4100);
+  const port = Number(process.env.PORT || (process.env.VERCEL ? 3000 : 4100));
   app.listen({ port, host: '0.0.0.0' }).then(
     () => {
       console.log(`Demo Catalogue listening on port ${port}`);
