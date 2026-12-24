@@ -1,0 +1,87 @@
+databases:
+  - name: aav-postgres
+    databaseName: aav
+    user: aav
+    plan: free
+
+services:
+  - type: keyvalue
+    name: aav-redis
+    plan: free
+    ipAllowList: []
+
+  - type: web
+    name: aav-verifier-api
+    runtime: docker
+    dockerfilePath: apps/verifier-api/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: VERIFIER_BUILD
+        value: build.1
+      - key: VERIFIER_MAX_CLOCK_SKEW_SEC
+        value: "2"
+      - key: VERIFIER_DEP_BUDGET_MS
+        value: "1000"
+      - key: VERIFIER_DEADLINE_MS
+        value: "1500"
+      - key: INGRESS_HMAC_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: aav-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: aav-redis
+          property: connectionString
+
+  - type: worker
+    name: aav-worker
+    runtime: docker
+    dockerfilePath: apps/worker/Dockerfile
+    dockerContext: .
+    plan: starter
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: RETENTION_ASSESSMENTS_DAYS
+        value: "30"
+      - key: RETENTION_AUDIT_DAYS
+        value: "90"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: aav-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: aav-redis
+          property: connectionString
+
+  - type: web
+    name: aav-demo-catalogue
+    runtime: docker
+    dockerfilePath: apps/demo-catalogue/Dockerfile
+    dockerContext: .
+    plan: free
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CATALOGUE_APP_KEY
+        value: demo-catalogue-submit-key-dev
+      - key: VERIFIER_API_URL
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: aav-postgres
+          property: connectionString
+
+  - type: web
+    name: aav-console
+    runtime: static
+    staticPublishPath: apps/console
