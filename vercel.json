@@ -4,6 +4,8 @@
     "demo-catalogue": {
       "root": "apps/demo-catalogue",
       "framework": "fastify",
+      "installCommand": "cd ../.. && npm ci --include=dev",
+      "buildCommand": "cd ../.. && npm run build --workspace=@aav/shared && npm run build --workspace=@aav/sdk && npm run build --workspace=@aav/demo-catalogue",
       "bindings": [
         {
           "type": "service",
@@ -15,7 +17,9 @@
     },
     "verifier-api": {
       "root": "apps/verifier-api",
-      "framework": "fastify"
+      "framework": "fastify",
+      "installCommand": "cd ../.. && npm ci --include=dev",
+      "buildCommand": "cd ../.. && npm run build --workspace=@aav/shared && npm run build --workspace=@aav/verifier-api"
     }
   },
   "daemons": {
