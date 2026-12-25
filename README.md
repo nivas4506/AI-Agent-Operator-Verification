@@ -77,16 +77,21 @@ flowchart LR
 
 - **`apps/demo-catalogue/` (`@aav/demo-catalogue`)**
   - Zero-JS, server-rendered HTML laptop catalogue designed as a controlled verification target.
+  - `GET /` provides a zero-JS landing page with a **Start New Demo Run** button (`POST /start` → `303` redirect to `/r/:runId`).
   - `POST /runs` creates a 15-minute demo run (`/r/:runId`).
   - `GET /r/:runId` lists laptops with search filtering (`?q=`) and submits a `catalogue.list` assessment.
   - `GET /r/:runId/products/:slug` issues a unique `CNF-...` confirmation code (stored hashed in `demo_item_codes`) and submits a `catalogue.read` assessment.
 
 - **`apps/demo-agent/`**
-  - Python controlled agent (`agent.py`) that finds the 3 least-expensive in-stock laptops from a demo catalogue run.
+  - Python controlled agent (`agent.py`, containerized via `apps/demo-agent/Dockerfile`) that finds the 3 least-expensive in-stock laptops from a demo catalogue run.
   - Generates/loads an Ed25519 private key (`cryptography`) and signs every live HTTP `GET` request per RFC 9421 + Web Bot Auth (`@method`, `@authority`, `@target-uri`, `signature-agent`, 300s expiry, single-use `nonce`).
 
 - **`apps/console/`**
-  - Single-file private investigation console (`index.html`) that connects to the Verifier API (with CORS enabled for `http://localhost:4200`) to filter live assessments by `request_id` or `identity.state` and export redacted JSON.
+  - Single-file private investigation console (`index.html`) that connects to the Verifier API (with CORS enabled for `http://localhost:4200`) featuring:
+    - **Assessments** tab with summary KPIs, `request_id`/`state` filters, visual `checks[]` breakdown, CSV & redacted JSON export.
+    - **Findings** tab with interactive status transitions (`open`, `investigating`, `resolved`, `dismissed`) via `POST /v1/findings/:id/transition`.
+    - **Operator Profiles** tab listing applicable registry profiles from `GET /v1/profiles`.
+    - Live `/readyz` API health indicator and `sessionStorage` credential persistence.
 
 ---
 
@@ -102,6 +107,43 @@ flowchart LR
 | `GET` | `/v1/profiles` | `read` | List applicable operator profiles for the authenticated app/environment. |
 | `GET` | `/v1/findings` | `investigate` | List findings for the authenticated app/environment. |
 | `POST` | `/v1/findings/:id/transition` | `investigate` | Transition a finding's status (`status`, `actor`, `reason`) and record an audit log. |
+
+---
+
+## Quick Start (Docker Compose)
+
+Run the entire stack (PostgreSQL, Redis, 2 Verifier API replicas behind Caddy, Background Worker, Demo Catalogue, and Investigation Console):
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+Services:
+- **Verifier API** (2 replicas behind Caddy): `http://localhost:4000`
+- **Demo Laptop Catalogue**: `http://localhost:4100`
+- **Private Investigation Console**: `http://localhost:4200`
+
+Run the containerized Ed25519-signed Demo Agent against a fresh catalogue run (PowerShell):
+
+```powershell
+$run = Invoke-RestMethod -Method Post http://localhost:4100/runs -ContentType 'application/json' -Body '{}'
+docker compose run --rm demo-agent "http://demo-catalogue:4100$($run.url)"
+```
+
+---
+
+## Workspace Packages & Versioning
+
+All workspace packages are versioned at `1.0.0` (latest release tag: `v1.0.1`):
+
+| Package | Path | Description |
+| :--- | :--- | :--- |
+| `@aav/shared` | `packages/shared/` | PRD types, Zod schemas, reason codes, and redaction helpers |
+| `@aav/sdk` | `packages/sdk/` | Typed server SDK (`AavClient`, `captureNodeRequest`, `buildIngressRefToken`) |
+| `@aav/verifier-api` | `apps/verifier-api/` | Fastify verification API, DB migrations/seeds, signature & decision engine |
+| `@aav/worker` | `apps/worker/` | Retention purge and trust-source freshness worker |
+| `@aav/demo-catalogue` | `apps/demo-catalogue/` | Zero-JS laptop catalogue verification target |
 
 ---
 

@@ -29,13 +29,14 @@ export function buildCatalogueApp(opts?: {
   const pool = opts?.pool;
   const sdk = opts?.sdk;
 
-  app.addHook('onSend', async (_req, reply) => {
+  app.addHook('onSend', (_req, reply, _payload, done) => {
     reply.header('Cache-Control', 'no-store, max-age=0');
+    done();
   });
 
   async function assessRequest(req: FastifyRequest, action: string): Promise<string | null> {
     if (!sdk) return null;
-    const requestId = `req_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
+    const requestId = `req_${randomUUID().replaceAll('-', '').slice(0, 16)}`;
     const captured = captureNodeRequest(req);
     try {
       const res = await sdk.submitAssessment({
@@ -53,7 +54,7 @@ export function buildCatalogueApp(opts?: {
   // Create a fresh 15-minute run (DEM-01)
   app.post('/runs', async (req) => {
     const body = (req.body as { mode?: string } | undefined) ?? {};
-    const runId = `run_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+    const runId = `run_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
     const expiresAt = new Date(Date.now() + 15 * 60_000);
     if (pool) {
       await pool.query(
@@ -89,7 +90,7 @@ export function buildCatalogueApp(opts?: {
 <body>
   <h1>Laptop Catalogue</h1>
   <form method="GET" action="/r/${req.params.runId}">
-    <input type="text" name="q" aria-label="Search laptops" value="${q.replace(/"/g, '&quot;')}" placeholder="Search laptops..." />
+    <input type="text" name="q" aria-label="Search laptops" value="${q.replaceAll('"', '&quot;')}" placeholder="Search laptops..." />
     <button type="submit">Search</button>
   </form>
   <ul>${listHtml}</ul>
@@ -115,7 +116,7 @@ export function buildCatalogueApp(opts?: {
       }
     }
 
-    const requestId = `req_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
+    const requestId = `req_${randomUUID().replaceAll('-', '').slice(0, 16)}`;
     let assessmentId: string | null = null;
     if (sdk) {
       const captured = captureNodeRequest(req);
@@ -157,11 +158,45 @@ export function buildCatalogueApp(opts?: {
 </html>`);
   });
 
-  // Fallback root route
-  app.get('/', async (_req, reply) => {
+  // Zero-JS landing page & form handler to start a 15-minute run
+  app.post('/start', async (_req, reply) => {
+    const runId = `run_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
+    const expiresAt = new Date(Date.now() + 15 * 60_000);
+    if (pool) {
+      await pool.query(
+        `INSERT INTO demo_runs (run_id, mode, expires_at) VALUES ($1, $2, $3)`,
+        [runId, 'demo', expiresAt.toISOString()]
+      );
+    }
+    return reply.redirect(`/r/${runId}`, 303);
+  });
+
+  app.get('/', (_req, reply) => {
     reply.type('text/html').send(`<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Demo Catalogue</title></head>
-<body><h1>Demo Laptop Catalogue</h1><p>Start a fresh run via POST /runs to browse.</p></body></html>`);
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo Laptop Catalogue</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 48px auto; padding: 0 20px; background: #0f172a; color: #e2e8f0; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 24px; }
+    h1 { margin-top: 0; color: #f8fafc; }
+    p { color: #94a3b8; line-height: 1.6; }
+    button { padding: 10px 18px; border-radius: 8px; border: none; background: #2563eb; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Demo Laptop Catalogue</h1>
+    <p>Zero-JS read-only laptop catalogue for AI Agent Operator Verification. Starting a run creates a 15-minute session and submits live observations to the Verifier API.</p>
+    <form method="POST" action="/start">
+      <button type="submit">Start New Demo Run</button>
+    </form>
+  </div>
+</body>
+</html>`);
   });
 
   return app;
@@ -184,13 +219,11 @@ if (process.env.NODE_ENV !== 'test') {
   }
   const app = buildCatalogueApp({ pool, sdk });
   const port = Number(process.env.PORT || (process.env.VERCEL ? 3000 : 4100));
-  app.listen({ port, host: '0.0.0.0' }).then(
-    () => {
-      console.log(`Demo Catalogue listening on port ${port}`);
-    },
-    (err) => {
-      console.error('Demo Catalogue failed to start:', err);
-      process.exit(1);
-    }
-  );
+  try {
+    await app.listen({ port, host: '0.0.0.0' });
+    console.log(`Demo Catalogue listening on port ${port}`);
+  } catch (err) {
+    console.error('Demo Catalogue failed to start:', err);
+    process.exit(1);
+  }
 }

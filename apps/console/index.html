@@ -1,87 +1,1055 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>AAV Private Investigation Console</title>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 24px; background: #0f172a; color: #e2e8f0; }
-    h1, h2 { color: #f8fafc; }
-    .bar { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
-    input, select, button { padding: 8px 12px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; }
-    button { cursor: pointer; background: #2563eb; border-color: #2563eb; }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; background: #1e293b; }
-    th, td { padding: 10px; border-bottom: 1px solid #334155; text-align: left; font-size: 14px; }
-    .badge { padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 12px; }
-    .verified { background: #065f46; color: #a7f3d0; }
-    .corroborated { background: #1e40af; color: #bfdbfe; }
-    .claimed { background: #92400e; color: #fde68a; }
-    .failed { background: #991b1b; color: #fecaca; }
-    .unavailable { background: #475569; color: #e2e8f0; }
-    .unknown { background: #334155; color: #cbd5e1; }
-    pre { background: #020617; padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 12px; }
-    .status { font-size: 13px; color: #94a3b8; }
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #182235;
+      --surface-hover: #1f2b42;
+      --border: #263248;
+      --border-strong: #364766;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+    }
+
+    /* Header */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 14px;
+      color: #fff;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 650;
+      color: #f8fafc;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .top-bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+
+    .status-pill.ok .status-dot {
+      background: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    }
+
+    .status-pill.err .status-dot {
+      background: #ef4444;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+    }
+
+    /* Controls Card */
+    .controls-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .input-wrap {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+
+    button {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+      white-space: nowrap;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-hover);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border-color: var(--border);
+      padding: 7px 10px;
+    }
+
+    .btn-ghost:hover {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: var(--surface);
+    }
+
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: #f8fafc;
+      border-color: var(--border-strong);
+    }
+
+    .tab-count {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Main Workspace Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(350px, 1fr);
+      gap: 16px;
+      align-items: start;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 1080px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    .panel-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      max-height: 540px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #141d2e;
+      z-index: 1;
+      padding: 10px 12px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      vertical-align: middle;
+    }
+
+    tbody tr {
+      transition: background 0.12s ease;
+    }
+
+    tbody tr.clickable:hover {
+      background: var(--surface-hover);
+      cursor: pointer;
+    }
+
+    tbody tr.selected {
+      background: rgba(59, 130, 246, 0.14);
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .muted {
+      color: var(--text-muted);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .verified,
+    .pass,
+    .published,
+    .resolved {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .corroborated,
+    .investigating,
+    .pending {
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+
+    .claimed,
+    .open,
+    .draft {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .failed,
+    .fail,
+    .suspended {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .unavailable,
+    .skipped,
+    .dismissed,
+    .retired {
+      background: rgba(100, 116, 139, 0.22);
+      color: #cbd5e1;
+      border: 1px solid rgba(100, 116, 139, 0.4);
+    }
+
+    .out_of_scope,
+    .unsupported {
+      background: rgba(139, 92, 246, 0.18);
+      color: #c4b5fd;
+      border: 1px solid rgba(139, 92, 246, 0.35);
+    }
+
+    .unknown {
+      background: rgba(71, 85, 105, 0.25);
+      color: #cbd5e1;
+      border: 1px solid rgba(71, 85, 105, 0.45);
+    }
+
+    /* Inspector */
+    .inspector-body {
+      padding: 14px 16px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .summary-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .summary-item .k {
+      font-size: 11px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .summary-item .v {
+      font-size: 13px;
+      color: var(--text);
+      font-weight: 500;
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .checks-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .check-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .check-row .check-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .check-row .check-name {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .check-row .check-detail {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    pre {
+      margin: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 8px;
+      overflow: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      max-height: 320px;
+    }
+
+    /* Findings & Profiles */
+    .section-pad {
+      padding: 14px 16px;
+    }
+
+    .findings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .finding-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .finding-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .finding-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .finding-actions input.full {
+      grid-column: 1 / -1;
+    }
+
+    .hidden {
+      display: none !important;
+    }
   </style>
 </head>
+
 <body>
-  <h1>AI Agent Operator Verification — Private Console</h1>
-  <div class="bar">
-    <input id="apiUrl" aria-label="Verifier API URL" value="http://localhost:4000" placeholder="Verifier API URL" />
-    <input id="apiKey" aria-label="Investigator Bearer Token" type="password" placeholder="Investigator Bearer Token" />
-    <input id="reqFilter" aria-label="Filter by request_id" placeholder="Filter by request_id" />
-    <select id="stateFilter" aria-label="Filter by identity state">
-      <option value="">All states</option>
-      <option value="verified">verified</option>
-      <option value="corroborated">corroborated</option>
-      <option value="claimed">claimed</option>
-      <option value="failed">failed</option>
-      <option value="unavailable">unavailable</option>
-      <option value="unknown">unknown</option>
-    </select>
-    <button onclick="loadAll()">Refresh</button>
-    <button onclick="exportJson()">Export Redacted JSON</button>
-    <span id="connStatus" class="status">Status: waiting</span>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-mark">AAV</div>
+        <div>
+          <h1>AI Agent Operator Verification</h1>
+          <p>Private Investigation &amp; Findings Console</p>
+        </div>
+      </div>
+      <div class="top-bar-actions">
+        <span id="readyPill" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="readyText">API: checking</span>
+        </span>
+        <span id="connStatus" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="connText">Waiting for credential</span>
+        </span>
+        <button id="autoBtn" class="btn-secondary" type="button" onclick="toggleAutoRefresh()">Auto-Sync: On</button>
+        <button class="btn-secondary" type="button" onclick="exportCsv()">Export CSV</button>
+        <button class="btn-secondary" type="button" onclick="exportJson()">Export JSON</button>
+        <button class="btn-primary" type="button" onclick="loadAll()">Refresh</button>
+      </div>
+    </header>
+
+    <section class="controls-card" aria-label="Connection and filters">
+      <div class="field">
+        <label for="apiUrl">Verifier API URL</label>
+        <input id="apiUrl" value="http://localhost:4000" placeholder="http://localhost:4000" />
+      </div>
+      <div class="field">
+        <label for="apiKey">Investigator Bearer Token</label>
+        <div class="input-wrap">
+          <input id="apiKey" type="password" placeholder="Enter Bearer token" />
+          <button id="toggleKeyBtn" class="btn-ghost" type="button" onclick="toggleKeyVisibility()">Show</button>
+          <button class="btn-ghost" type="button" onclick="clearToken()" title="Clear saved token">Forget</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="reqFilter">Filter by Request ID</label>
+        <input id="reqFilter" placeholder="req_..." />
+      </div>
+      <div class="field">
+        <label for="stateFilter">Identity State</label>
+        <div class="input-wrap">
+          <select id="stateFilter">
+            <option value="">All states</option>
+            <option value="verified">verified</option>
+            <option value="corroborated">corroborated</option>
+            <option value="claimed">claimed</option>
+            <option value="failed">failed</option>
+            <option value="unavailable">unavailable</option>
+            <option value="out_of_scope">out_of_scope</option>
+            <option value="unknown">unknown</option>
+          </select>
+          <button class="btn-ghost" type="button" onclick="clearFilters()">Clear</button>
+        </div>
+      </div>
+    </section>
+
+    <nav class="tabs" aria-label="Console views">
+      <button class="tab-btn active" type="button" data-tab="assessments" onclick="switchTab('assessments')">
+        Assessments <span id="tabAssessCount" class="tab-count">0</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="findings" onclick="switchTab('findings')">
+        Findings <span id="tabFindingsCount" class="tab-count">0</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="profiles" onclick="switchTab('profiles')">
+        Operator Profiles <span id="tabProfilesCount" class="tab-count">0</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: ASSESSMENTS -->
+    <div id="tab-assessments">
+      <section class="kpi-grid" aria-label="Assessment summary">
+        <div class="kpi-card">
+          <div class="kpi-label">Loaded</div>
+          <div id="kpiTotal" class="kpi-value">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Verified</div>
+          <div id="kpiVerified" class="kpi-value">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Corroborated</div>
+          <div id="kpiCorroborated" class="kpi-value">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Claimed</div>
+          <div id="kpiClaimed" class="kpi-value">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Failed</div>
+          <div id="kpiFailed" class="kpi-value">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Avg Latency</div>
+          <div id="kpiLatency" class="kpi-value">—</div>
+        </div>
+      </section>
+
+      <main class="workspace">
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Live Assessments</h2>
+            <span id="tableCount" class="panel-meta">0 items</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Assessed At (UTC)</th>
+                  <th>Request ID</th>
+                  <th>Action</th>
+                  <th>Claim</th>
+                  <th>Operator</th>
+                  <th>State</th>
+                  <th>Binding / Replay</th>
+                  <th>Reason</th>
+                  <th>Latency</th>
+                </tr>
+              </thead>
+              <tbody id="rows">
+                <tr>
+                  <td colspan="9" class="muted">Enter an investigator credential and click Refresh.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <aside class="panel">
+          <div class="panel-header">
+            <h2>Assessment Detail</h2>
+            <button class="btn-ghost" type="button" onclick="copyDetail()">Copy JSON</button>
+          </div>
+          <div class="inspector-body">
+            <div id="detailSummary" class="summary-grid hidden"></div>
+            <div id="detailChecks" class="checks-list hidden"></div>
+            <pre
+              id="detail">Select an assessment row to inspect checks, binding coverage, limitations, and versions.</pre>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <!-- TAB 2: FINDINGS -->
+    <div id="tab-findings" class="hidden">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Findings &amp; Incident Transitions</h2>
+          <span id="findingsCount" class="panel-meta">—</span>
+        </div>
+        <div class="section-pad">
+          <div id="findingsCards" class="findings-grid"></div>
+          <pre id="findings">No findings loaded.</pre>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 3: OPERATOR PROFILES -->
+    <div id="tab-profiles" class="hidden">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Applicable Operator Profiles</h2>
+          <span id="profilesCount" class="panel-meta">—</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Profile ID</th>
+                <th>Operator</th>
+                <th>Product</th>
+                <th>Execution Mode</th>
+                <th>Status</th>
+                <th>Revision</th>
+                <th>Algorithms</th>
+                <th>Scope</th>
+              </tr>
+            </thead>
+            <tbody id="profileRows">
+              <tr>
+                <td colspan="8" class="muted">Load data with a valid credential to view profiles.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   </div>
 
-  <h2>Live Assessments</h2>
-  <table>
-    <thead>
-      <tr>
-        <th>Assessed At (UTC)</th>
-        <th>Request ID</th>
-        <th>Action</th>
-        <th>Claim</th>
-        <th>Operator</th>
-        <th>State</th>
-        <th>Binding / Replay</th>
-        <th>Reason</th>
-        <th>Latency</th>
-      </tr>
-    </thead>
-    <tbody id="rows"><tr><td colspan="9">Enter credential and click Refresh.</td></tr></tbody>
-  </table>
-
-  <h2>Assessment Detail</h2>
-  <pre id="detail">Select a row to inspect checks, coverage, limitations, and versions.</pre>
-
-  <h2>Findings &amp; Profile Health</h2>
-  <pre id="findings">No findings loaded.</pre>
-
   <script>
+    const STORAGE_URL_KEY = 'aav_console_api_url';
+    const STORAGE_TOKEN_KEY = 'aav_console_api_key';
+
     let lastItems = [];
-    async function apiFetch(path) {
-      let base = document.getElementById('apiUrl').value;
-      while (base.endsWith('/')) {
-        base = base.slice(0, -1);
+    let selectedIdx = -1;
+    let autoRefresh = true;
+
+    // Restore sessionStorage values on boot
+    (function initStorage() {
+      const savedUrl = sessionStorage.getItem(STORAGE_URL_KEY);
+      const savedKey = sessionStorage.getItem(STORAGE_TOKEN_KEY);
+      if (savedUrl) document.getElementById('apiUrl').value = savedUrl;
+      if (savedKey) document.getElementById('apiKey').value = savedKey;
+    })();
+
+    function getBaseUrl() {
+      let base = document.getElementById('apiUrl').value.trim();
+      while (base.endsWith('/')) base = base.slice(0, -1);
+      sessionStorage.setItem(STORAGE_URL_KEY, base);
+      return base;
+    }
+
+    function getToken() {
+      const key = document.getElementById('apiKey').value.trim();
+      if (key) sessionStorage.setItem(STORAGE_TOKEN_KEY, key);
+      return key;
+    }
+
+    function clearToken() {
+      sessionStorage.removeItem(STORAGE_TOKEN_KEY);
+      document.getElementById('apiKey').value = '';
+      setStatus('', 'Token cleared');
+    }
+
+    function clearFilters() {
+      document.getElementById('reqFilter').value = '';
+      document.getElementById('stateFilter').value = '';
+      if (getToken()) loadAll();
+    }
+
+    function switchTab(name) {
+      for (const tabName of ['assessments', 'findings', 'profiles']) {
+        document.getElementById('tab-' + tabName).classList.toggle('hidden', tabName !== name);
       }
-      const key = document.getElementById('apiKey').value;
-      const res = await fetch(base + path, { headers: { Authorization: 'Bearer ' + key } });
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tab === name);
+      });
+    }
+
+    function toggleKeyVisibility() {
+      const input = document.getElementById('apiKey');
+      const btn = document.getElementById('toggleKeyBtn');
+      const isPassword = input.type === 'password';
+      input.type = isPassword ? 'text' : 'password';
+      btn.textContent = isPassword ? 'Hide' : 'Show';
+    }
+
+    function toggleAutoRefresh() {
+      autoRefresh = !autoRefresh;
+      document.getElementById('autoBtn').textContent = 'Auto-Sync: ' + (autoRefresh ? 'On' : 'Off');
+    }
+
+    async function apiFetch(path, opts = {}) {
+      const base = getBaseUrl();
+      const key = getToken();
+      const headers = { Authorization: 'Bearer ' + key, ...opts.headers };
+      const res = await fetch(base + path, { ...opts, headers });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
     }
 
+    async function checkReady() {
+      const pill = document.getElementById('readyPill');
+      const label = document.getElementById('readyText');
+      try {
+        const res = await fetch(getBaseUrl() + '/readyz');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const body = await res.json();
+        pill.className = 'status-pill ok';
+        label.textContent = 'API: ' + (body.status || 'ready');
+      } catch {
+        pill.className = 'status-pill err';
+        label.textContent = 'API: unavailable';
+      }
+    }
+
+    function setStatus(kind, text) {
+      const pill = document.getElementById('connStatus');
+      const label = document.getElementById('connText');
+      pill.className = 'status-pill' + (kind ? ' ' + kind : '');
+      label.textContent = text;
+    }
+
+    function updateKpis(items) {
+      const counts = { verified: 0, corroborated: 0, claimed: 0, failed: 0 };
+      let latencySum = 0;
+      let latencyCount = 0;
+
+      for (const it of items) {
+        const st = it.identity?.state;
+        if (st && Object.hasOwn(counts, st)) counts[st]++;
+        if (typeof it.latency_ms === 'number') {
+          latencySum += it.latency_ms;
+          latencyCount++;
+        }
+      }
+
+      document.getElementById('kpiTotal').textContent = String(items.length);
+      document.getElementById('kpiVerified').textContent = String(counts.verified);
+      document.getElementById('kpiCorroborated').textContent = String(counts.corroborated);
+      document.getElementById('kpiClaimed').textContent = String(counts.claimed);
+      document.getElementById('kpiFailed').textContent = String(counts.failed);
+      document.getElementById('kpiLatency').textContent =
+        latencyCount > 0 ? Math.round(latencySum / latencyCount) + ' ms' : '—';
+      document.getElementById('tableCount').textContent = items.length + (items.length === 1 ? ' item' : ' items');
+      document.getElementById('tabAssessCount').textContent = String(items.length);
+    }
+
+    function renderFindings(findings) {
+      const container = document.getElementById('findingsCards');
+      container.textContent = '';
+      document.getElementById('tabFindingsCount').textContent = String(findings.length);
+      document.getElementById('findingsCount').textContent =
+        findings.length + (findings.length === 1 ? ' finding' : ' findings');
+      document.getElementById('findings').textContent = findings.length
+        ? JSON.stringify(findings, null, 2)
+        : 'No active findings.';
+
+      for (const f of findings) {
+        const card = document.createElement('div');
+        card.className = 'finding-card';
+
+        const top = document.createElement('div');
+        top.className = 'finding-top';
+        const idSpan = document.createElement('span');
+        idSpan.className = 'mono';
+        idSpan.textContent = f.finding_id || 'finding';
+        const badge = document.createElement('span');
+        const st = String(f.status || 'open');
+        badge.className = 'badge ' + st.replace(/[^a-z_]/g, '');
+        badge.textContent = st;
+        top.appendChild(idSpan);
+        top.appendChild(badge);
+        card.appendChild(top);
+
+        const meta = document.createElement('div');
+        meta.className = 'muted';
+        meta.style.fontSize = '12px';
+        meta.textContent = `Kind: ${f.kind ?? '—'} | Owner: ${f.owner ?? '—'} | Reason: ${f.last_reason ?? '—'}`;
+        card.appendChild(meta);
+
+        const actions = document.createElement('div');
+        actions.className = 'finding-actions';
+
+        const statusSel = document.createElement('select');
+        for (const optVal of ['open', 'investigating', 'resolved', 'dismissed']) {
+          const opt = document.createElement('option');
+          opt.value = optVal;
+          opt.textContent = optVal;
+          if (optVal === st) opt.selected = true;
+          statusSel.appendChild(opt);
+        }
+
+        const actorInp = document.createElement('input');
+        actorInp.placeholder = 'Actor (e.g. security-ops)';
+        actorInp.value = f.owner || 'investigator';
+
+        const reasonInp = document.createElement('input');
+        reasonInp.className = 'full';
+        reasonInp.placeholder = 'Transition reason...';
+
+        const btn = document.createElement('button');
+        btn.className = 'btn-primary';
+        btn.type = 'button';
+        btn.textContent = 'Update Status';
+        btn.onclick = async () => {
+          try {
+            await apiFetch(`/v1/findings/${encodeURIComponent(f.finding_id)}/transition`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                status: statusSel.value,
+                actor: actorInp.value.trim() || 'investigator',
+                reason: reasonInp.value.trim() || 'Updated from console',
+              }),
+            });
+            await loadAll();
+          } catch (err) {
+            setStatus('err', 'Transition failed (' + err.message + ')');
+          }
+        };
+
+        actions.appendChild(statusSel);
+        actions.appendChild(actorInp);
+        actions.appendChild(reasonInp);
+        actions.appendChild(btn);
+        card.appendChild(actions);
+        container.appendChild(card);
+      }
+    }
+
+    function createTableCell(col) {
+      const td = document.createElement('td');
+      if (col.badge) {
+        const span = document.createElement('span');
+        span.className = 'badge ' + col.badge.replace(/[^a-z_]/g, '');
+        span.textContent = col.badge;
+        td.appendChild(span);
+      } else {
+        if (col.cls) td.className = col.cls;
+        td.textContent = String(col.text ?? '');
+      }
+      return td;
+    }
+
+    function renderProfiles(profiles) {
+      const tbody = document.getElementById('profileRows');
+      tbody.textContent = '';
+      document.getElementById('tabProfilesCount').textContent = String(profiles.length);
+      document.getElementById('profilesCount').textContent =
+        profiles.length + (profiles.length === 1 ? ' profile' : ' profiles');
+
+      if (profiles.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 8;
+        td.className = 'muted';
+        td.textContent = 'No applicable profiles found.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      for (const p of profiles) {
+        const tr = document.createElement('tr');
+        const algorithms = Array.isArray(p.config?.allowed_algorithms)
+          ? p.config.allowed_algorithms.join(', ')
+          : '—';
+        const scope = p.org_id ? `${p.org_id} / ${p.environment || '*'}` : 'public';
+        const st = String(p.status || 'published');
+
+        const cols = [
+          { text: p.profile_id, cls: 'mono' },
+          { text: p.operator_slug || p.operator_id, cls: '' },
+          { text: p.product_slug || p.product_id || '—', cls: '' },
+          { text: p.execution_mode, cls: 'mono muted' },
+          { badge: st },
+          { text: p.active_revision == null ? '—' : `v${p.active_revision}`, cls: 'mono' },
+          { text: algorithms, cls: 'mono muted' },
+          { text: scope, cls: 'mono muted' },
+        ];
+
+        for (const col of cols) {
+          tr.appendChild(createTableCell(col));
+        }
+        tbody.appendChild(tr);
+      }
+    }
+
     async function loadAll() {
-      const statusEl = document.getElementById('connStatus');
+      checkReady();
+      if (!getToken()) {
+        setStatus('err', 'Bearer token required');
+        return;
+      }
+
       try {
         const reqId = document.getElementById('reqFilter').value.trim();
         const st = document.getElementById('stateFilter').value;
@@ -89,62 +1057,149 @@
         if (reqId) qs.set('request_id', reqId);
         if (st) qs.set('state', st);
 
-        const data = await apiFetch('/v1/assessments?' + qs.toString());
-        lastItems = data.items || [];
+        const [assessData, findingsData, profilesData] = await Promise.all([
+          apiFetch('/v1/assessments?' + qs.toString()),
+          apiFetch('/v1/findings'),
+          apiFetch('/v1/profiles'),
+        ]);
+
+        lastItems = assessData.items || [];
+        updateKpis(lastItems);
+
         const tbody = document.getElementById('rows');
         tbody.textContent = '';
+
         if (lastItems.length === 0) {
+          selectedIdx = -1;
           const tr = document.createElement('tr');
           const td = document.createElement('td');
           td.colSpan = 9;
+          td.className = 'muted';
           td.textContent = 'Empty: no matching assessments.';
           tr.appendChild(td);
           tbody.appendChild(tr);
         } else {
           lastItems.forEach((it, idx) => {
             const tr = document.createElement('tr');
-            tr.style.cursor = 'pointer';
+            tr.className = 'clickable' + (idx === selectedIdx ? ' selected' : '');
             tr.addEventListener('click', () => showDetail(idx));
 
             const state = it.identity?.state || 'unknown';
             const cells = [
-              it.assessed_at,
-              it.request_id,
-              it.action,
-              it.identity?.claim ?? '—',
-              it.identity?.operator ?? '—',
-              null,
-              `${it.binding?.state ?? '—'} / ${it.binding?.replay ?? '—'}`,
-              it.reason,
-              `${it.latency_ms} ms`,
+              { text: it.assessed_at, cls: 'mono muted' },
+              { text: it.request_id, cls: 'mono' },
+              { text: it.action, cls: '' },
+              { text: it.identity?.claim ?? '—', cls: '' },
+              { text: it.identity?.operator ?? '—', cls: '' },
+              { badge: state },
+              { text: `${it.binding?.state ?? '—'} / ${it.binding?.replay ?? '—'}`, cls: 'mono muted' },
+              { text: it.reason, cls: 'mono' },
+              { text: `${it.latency_ms} ms`, cls: 'mono muted' },
             ];
 
-            cells.forEach((val, cIdx) => {
+            for (const cell of cells) {
               const td = document.createElement('td');
-              if (cIdx === 5) {
+              if (cell.badge) {
                 const span = document.createElement('span');
-                span.className = 'badge ' + state.replace(/[^a-z_]/g, '');
-                span.textContent = state;
+                span.className = 'badge ' + cell.badge.replace(/[^a-z_]/g, '');
+                span.textContent = cell.badge;
                 td.appendChild(span);
               } else {
-                td.textContent = String(val ?? '');
+                if (cell.cls) td.className = cell.cls;
+                td.textContent = String(cell.text ?? '');
               }
               tr.appendChild(td);
-            });
+            }
             tbody.appendChild(tr);
           });
+
+          if (selectedIdx >= 0 && selectedIdx < lastItems.length) {
+            renderDetail(lastItems[selectedIdx]);
+          }
         }
 
-        const fData = await apiFetch('/v1/findings');
-        document.getElementById('findings').textContent = JSON.stringify(fData.findings, null, 2);
-        statusEl.textContent = 'Status: recovered (synced ' + new Date().toISOString() + ')';
+        renderFindings(findingsData.findings || []);
+        renderProfiles(profilesData.profiles || []);
+        setStatus('ok', 'Synced ' + new Date().toLocaleTimeString());
       } catch (e) {
-        statusEl.textContent = 'Status: failed (' + e.message + ')';
+        setStatus('err', 'Failed (' + e.message + ')');
       }
     }
 
+    function renderDetail(item) {
+      const summary = document.getElementById('detailSummary');
+      summary.textContent = '';
+      summary.classList.remove('hidden');
+
+      const pairs = [
+        ['Assessment ID', item.assessment_id ?? '—'],
+        ['Identity State', item.identity?.state ?? '—'],
+        ['Operator', item.identity?.operator ?? '—'],
+        ['Mode', item.mode ?? '—'],
+        ['Binding', item.binding?.state ?? '—'],
+        ['Replay', item.binding?.replay ?? '—'],
+      ];
+
+      for (const [k, v] of pairs) {
+        const box = document.createElement('div');
+        box.className = 'summary-item';
+        const kEl = document.createElement('div');
+        kEl.className = 'k';
+        kEl.textContent = k;
+        const vEl = document.createElement('div');
+        vEl.className = 'v mono';
+        vEl.textContent = String(v);
+        box.appendChild(kEl);
+        box.appendChild(vEl);
+        summary.appendChild(box);
+      }
+
+      const checksEl = document.getElementById('detailChecks');
+      checksEl.textContent = '';
+      const checks = Array.isArray(item.checks) ? item.checks : [];
+      if (checks.length > 0) {
+        checksEl.classList.remove('hidden');
+        for (const c of checks) {
+          const row = document.createElement('div');
+          row.className = 'check-row';
+          const meta = document.createElement('div');
+          meta.className = 'check-meta';
+          const name = document.createElement('div');
+          name.className = 'check-name mono';
+          name.textContent = c.name || c.kind || 'check';
+          const detail = document.createElement('div');
+          detail.className = 'check-detail';
+          detail.textContent = `${c.role ?? 'check'} — ${c.reason ?? ''}`;
+          meta.appendChild(name);
+          meta.appendChild(detail);
+
+          const badge = document.createElement('span');
+          const outcome = String(c.outcome || 'unknown');
+          badge.className = 'badge ' + outcome.replace(/[^a-z_]/g, '');
+          badge.textContent = outcome;
+          row.appendChild(meta);
+          row.appendChild(badge);
+          checksEl.appendChild(row);
+        }
+      } else {
+        checksEl.classList.add('hidden');
+      }
+
+      document.getElementById('detail').textContent = JSON.stringify(item, null, 2);
+    }
+
     function showDetail(idx) {
-      document.getElementById('detail').textContent = JSON.stringify(lastItems[idx], null, 2);
+      selectedIdx = idx;
+      const rows = document.querySelectorAll('#rows tr');
+      rows.forEach((r, i) => r.classList.toggle('selected', i === idx));
+      renderDetail(lastItems[idx]);
+    }
+
+    async function copyDetail() {
+      const text = document.getElementById('detail').textContent;
+      if (navigator.clipboard && text) {
+        await navigator.clipboard.writeText(text);
+      }
     }
 
     function exportJson() {
@@ -155,9 +1210,43 @@
       a.click();
     }
 
+    function exportCsv() {
+      const headers = ['assessed_at', 'assessment_id', 'request_id', 'action', 'claim', 'operator', 'state', 'binding', 'replay', 'reason', 'latency_ms'];
+      const esc = (v) => '"' + String(v ?? '').replaceAll('"', '""') + '"';
+      const lines = [headers.join(',')];
+      for (const it of lastItems) {
+        lines.push([
+          it.assessed_at,
+          it.assessment_id,
+          it.request_id,
+          it.action,
+          it.identity?.claim,
+          it.identity?.operator,
+          it.identity?.state,
+          it.binding?.state,
+          it.binding?.replay,
+          it.reason,
+          it.latency_ms,
+        ].map(esc).join(','));
+      }
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'assessments-redacted.csv';
+      a.click();
+    }
+
+    document.getElementById('stateFilter').addEventListener('change', () => {
+      if (getToken()) loadAll();
+    });
+
+    checkReady();
+    if (getToken()) loadAll();
+
     setInterval(() => {
-      if (document.getElementById('apiKey').value) loadAll();
+      if (autoRefresh && getToken()) loadAll();
     }, 4000);
   </script>
 </body>
+
 </html>
