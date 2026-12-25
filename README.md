@@ -134,7 +134,7 @@ docker compose run --rm demo-agent
 
 ## Workspace Packages & Versioning
 
-All workspace packages are versioned at `1.0.0` (latest release tag: `v1.0.1`):
+All workspace packages are versioned at `1.0.0` (latest release tag: `v1.0.2`):
 
 | Package | Path | Description |
 | :--- | :--- | :--- |
