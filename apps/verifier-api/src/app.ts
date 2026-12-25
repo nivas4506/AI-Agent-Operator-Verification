@@ -22,17 +22,19 @@ export function buildApp(pool: Pool, redis: Redis): FastifyInstance {
   const registrySvc = new RegistryService(pool);
 
   // Allow private console (localhost:4200 or configured CORS_ORIGIN) to query the Verifier API in browser
-  const extraOrigins = (process.env.CORS_ORIGIN || '')
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
+  const extraOrigins = new Set(
+    (process.env.CORS_ORIGIN || '')
+      .split(',')
+      .map((o) => o.trim())
+      .filter(Boolean)
+  );
 
   app.addHook('onRequest', async (req, reply) => {
     const origin = req.headers.origin;
     const allowed =
       origin === 'http://localhost:4200' ||
       origin === 'http://127.0.0.1:4200' ||
-      (origin && (extraOrigins.includes('*') || extraOrigins.includes(origin)));
+      (origin && (extraOrigins.has('*') || extraOrigins.has(origin)));
     if (allowed) {
       reply.header('Access-Control-Allow-Origin', origin);
       reply.header('Access-Control-Allow-Headers', 'Authorization, Content-Type, Idempotency-Key');
