@@ -124,11 +124,10 @@ Services:
 - **Demo Laptop Catalogue**: `http://localhost:4100`
 - **Private Investigation Console**: `http://localhost:4200`
 
-Run the containerized Ed25519-signed Demo Agent against a fresh catalogue run (PowerShell):
+Run the containerized Ed25519-signed Demo Agent (automatically creates a fresh 15-minute catalogue run):
 
-```powershell
-$run = Invoke-RestMethod -Method Post http://localhost:4100/runs -ContentType 'application/json' -Body '{}'
-docker compose run --rm demo-agent "http://demo-catalogue:4100$($run.url)"
+```bash
+docker compose run --rm demo-agent
 ```
 
 ---

@@ -13,6 +13,7 @@ import re
 import secrets
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -128,9 +129,36 @@ def run_task(catalogue_run_url: str) -> list[dict[str, Any]]:
     return results
 
 
+def create_run_url(base_url: str) -> str:
+    runs_endpoint = urllib.parse.urljoin(base_url.rstrip("/") + "/", "runs")
+    req = urllib.request.Request(
+        runs_endpoint,
+        data=b"{}",
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=5) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    return urllib.parse.urljoin(base_url.rstrip("/") + "/", data["url"].lstrip("/"))
+
+
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("Usage: python agent.py <catalogue_run_url>", file=sys.stderr)
-        sys.exit(1)
-    output = run_task(sys.argv[1])
+    target_url = sys.argv[1] if len(sys.argv) >= 2 else os.environ.get(
+        "DEMO_CATALOGUE_URL", "http://demo-catalogue:4100"
+    )
+    parsed = urllib.parse.urlparse(target_url)
+    if "/r/" not in parsed.path or "<run_id>" in parsed.path:
+        base_url = f"{parsed.scheme}://{parsed.netloc}" if parsed.netloc else target_url
+        target_url = create_run_url(base_url)
+    try:
+        output = run_task(target_url)
+    except urllib.error.HTTPError as err:
+        if err.code == 410:
+            print(
+                f"Run expired or not found (410 Gone) for {target_url}. "
+                "Run without a /r/<run_id> path to auto-create a fresh run.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        raise
     print(json.dumps(output, indent=2))
