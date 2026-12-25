@@ -1,4 +1,7 @@
-FROM nginx:alpine
-RUN apk upgrade --no-cache
-COPY apps/console/index.html /usr/share/nginx/html/index.html
+FROM node:26-alpine
+WORKDIR /app
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /opt/yarn*
+COPY apps/console/index.html ./index.html
 EXPOSE 80
+CMD ["node", "-e", "const http=require('node:http'),fs=require('node:fs'),html=fs.readFileSync('/app/index.html');http.createServer((_,r)=>{r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(html);}).listen(80,'0.0.0.0');"]
