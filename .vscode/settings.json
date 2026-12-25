@@ -1,6 +1,12 @@
 {
   "cSpell.words": [
     "healthz",
+    "keyid",
     "readyz"
+  ],
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "python.analysis.extraPaths": [
+    "${workspaceFolder}/.venv/Lib/site-packages",
+    "${env:APPDATA}/Python/Python314/site-packages"
   ]
 }

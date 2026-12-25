@@ -36,7 +36,10 @@ PRIVATE_KEY_PATH = Path(
 def load_or_create_private_key() -> Ed25519PrivateKey:
     if PRIVATE_KEY_PATH.exists():
         pem = PRIVATE_KEY_PATH.read_bytes()
-        return serialization.load_pem_private_key(pem, password=None)
+        loaded = serialization.load_pem_private_key(pem, password=None)
+        if not isinstance(loaded, Ed25519PrivateKey):
+            raise TypeError("Expected Ed25519 private key")
+        return loaded
     PRIVATE_KEY_PATH.parent.mkdir(parents=True, exist_ok=True)
     key = Ed25519PrivateKey.generate()
     pem = key.private_bytes(
@@ -116,7 +119,7 @@ def run_task(catalogue_run_url: str) -> list[dict[str, Any]]:
 
     results = []
     for item in top3:
-        detail_url = urllib.parse.urljoin(origin, item["href"])
+        detail_url = urllib.parse.urljoin(origin, str(item["href"]))
         detail_html = signed_get(private_key, detail_url)
         code_match = re.search(r'<code id="confirmation-code">([^<]+)</code>', detail_html)
         code = code_match.group(1) if code_match else None
